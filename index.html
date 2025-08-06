@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Advanced Hacking Terminal</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #000;
+      color: #39ff14;
+      font-family: "Consolas", "Courier New", monospace;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    #terminal-container {
+      width: 90%;
+      max-width: 900px;
+      height: 80vh;
+      border: 1px solid #39ff14;
+      padding: 0;
+      box-shadow: 0 0 25px #39ff14;
+      background: rgba(0, 0, 0, 0.9);
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    #terminal-header {
+      background: #0a0a0a;
+      padding: 5px 10px;
+      border-bottom: 1px solid #39ff14;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+    #terminal {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      position: relative;
+      background: rgba(0, 5, 0, 0.2);
+    }
+    #terminal p {
+      line-height: 1.3;
+      white-space: pre-wrap;
+      margin-bottom: 0.5rem;
+    }
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 15px;
+      background: #39ff14;
+      animation: blink 0.8s infinite;
+      vertical-align: middle;
+    }
+    @keyframes blink {
+      to {
+        opacity: 0;
+      }
+    }
+    
+    /* Command prompt styling */
+    .prompt {
+      color: #39ff14;
+    }
+    .prompt-user {
+      color: #4dff4d;
+    }
+    .prompt-host {
+      color: #ff6b6b;
+    }
+    .prompt-path {
+      color: #5f87ff;
+    }
+    .command {
+      color: #ffffff;
+    }
+    .output {
+      color: #cccccc;
+    }
+    .error {
+      color: #ff5555;
+    }
+    .success {
+      color: #55ff55;
+    }
+    .warning {
+      color: #ffff55;
+    }
+    .info {
+      color: #5555ff;
+    }
+    
+    /* Network activity indicator */
+    #network-activity {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      font-size: 0.7rem;
+      color: #39ff14;
+    }
+    .network-pulse {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #39ff14;
+      animation: pulse 1.5s infinite;
+      margin-right: 5px;
+    }
+    @keyframes pulse {
+      0% { opacity: 0.2; }
+      50% { opacity: 1; }
+      100% { opacity: 0.2; }
+    }
+    
+    /* Matrix rain effect */
+    .matrix-rain {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      opacity: 0.1;
+      pointer-events: none;
+    }
+    
+    /* HUD elements */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 5px 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: #39ff14;
+      background: rgba(0, 0, 0, 0.5);
+      border-bottom: 1px solid #39ff14;
+      z-index: 2;
+    }
+    #hud-right {
+      display: flex;
+      gap: 15px;
+    }
+    
+    /* Popup windows */
+    .popup {
+      position: fixed;
+      background: #0a0a0a;
+      border: 1px solid #39ff14;
+      padding: 5px;
+      font-family: "Courier New", monospace;
+      font-size: 0.9rem;
+      color: #39ff14;
+      box-shadow: 0 0 15px #39ff14;
+      z-index: 10;
+      cursor: default;
+      min-width: 200px;
+    }
+    .popup-header {
+      background: #111;
+      padding: 3px 5px;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #39ff14;
+      font-weight: bold;
+    }
+    .popup-content {
+      padding: 5px;
+    }
+    .popup-close {
+      cursor: pointer;
+      color: #ff5555;
+    }
+    
+    /* Progress bars */
+    .progress-container {
+      width: 100%;
+      height: 10px;
+      background: #111;
+      margin: 5px 0;
+    }
+    .progress-bar {
+      height: 100%;
+      background: #39ff14;
+      width: 0%;
+      transition: width 0.3s;
+    }
+    
+    /* Alert states */
+    .alert {
+      animation: alertPulse 1s infinite alternate;
+    }
+    @keyframes alertPulse {
+      from { box-shadow: 0 0 5px red; }
+      to { box-shadow: 0 0 15px darkred; }
+    }
+    
+    /* Tooltip */
+    .tooltip {
+      position: absolute;
+      background: #111;
+      border: 1px solid #39ff14;
+      padding: 5px;
+      font-size: 0.8rem;
+      z-index: 100;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    
+    /* Status bar */
+    #status-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      padding: 3px 10px;
+      background: rgba(0, 0, 0, 0.7);
+      border-top: 1px solid #39ff14;
+      font-size: 0.7rem;
+      display: flex;
+      justify-content: space-between;
+      z-index: 2;
+    }
+    
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0a0a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #39ff14;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4dff4d;
+    }
+    
+    /* ASCII art styling */
+    .ascii-art {
+      color: #55ffff;
+      line-height: 1;
+      font-family: monospace;
+      white-space: pre;
+    }
+    
+    /* Code block styling */
+    .code-block {
+      background: rgba(0, 20, 0, 0.3);
+      border-left: 2px solid #39ff14;
+      padding: 5px 10px;
+      margin: 5px 0;
+      font-family: "Courier New", monospace;
+    }
+    
+    /* Table styling */
+    .table {
+      display: table;
+      border-collapse: collapse;
+      margin: 5px 0;
+    }
+    .table-row {
+      display: table-row;
+    }
+    .table-cell {
+      display: table-cell;
+      padding: 2px 5px;
+      border: 1px solid #39ff14;
+    }
+    .table-header {
+      font-weight: bold;
+      background: rgba(0, 20, 0, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div id="hud-left">root@hackbox:~</div>
+    <div id="hud-right">
+      <span>CONN: SECURE</span>
+      <span>ENCRYPTION: AES-256</span>
+      <span>VPN: ACTIVE</span>
+    </div>
+  </div>
+  
+  <div id="terminal-container">
+    <div id="terminal-header">
+      <span>root@hackbox:~/operation_birthday</span>
+      <span>TERMINAL v3.1.4</span>
+    </div>
+    <div id="terminal">
+      <p id="output"></p><span class="cursor" id="cursor"></span>
+    </div>
+  </div>
+  
+  <div id="network-activity">
+    <span class="network-pulse"></span>
+    <span>NETWORK TRAFFIC</span>
+  </div>
+  
+  <div id="status-bar">
+    <span>MODE: STEALTH</span>
+    <span>SESSION: 00:05:23</span>
+    <span>MEM: 78%</span>
+    <span>CPU: 42%</span>
+    <span>TEMP: 56°C</span>
+    <span>UPTIME: 3d 12h 45m</span>
+  </div>
+  
+  <canvas id="matrix-rain" class="matrix-rain"></canvas>
+
+  <script>
+    // Terminal content with more realistic hacking commands
+    const commands = [
+      {cmd: "whoami", output: "root", delay: 100},
+      {cmd: "uname -a", output: "Linux hackbox 5.15.0-76-generic #83-Ubuntu SMP Thu Jun 15 19:16:32 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux", delay: 150},
+      {cmd: "ifconfig", output: "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500\n        inet 192.168.1.108  netmask 255.255.255.0  broadcast 192.168.1.255\n        inet6 fe80::a00:27ff:fe4e:66a1  prefixlen 64  scopeid 0x20<link>\n        ether 08:00:27:4e:66:a1  txqueuelen 1000  (Ethernet)\n        RX packets 142598  bytes 207340094 (207.3 MB)\n        RX errors 0  dropped 0  overruns 0  frame 0\n        TX packets 33405  bytes 2310543 (2.3 MB)\n        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0", delay: 200},
+      {cmd: "ping -c 1 kweka.dev", output: "PING kweka.dev (192.168.1.2) 56(84) bytes of data.\n64 bytes from 192.168.1.2: icmp_seq=1 ttl=64 time=0.342 ms\n\n--- kweka.dev ping statistics ---\n1 packets transmitted, 1 received, 0% packet loss, time 0ms\nrtt min/avg/max/mdev = 0.342/0.342/0.342/0.000 ms", delay: 300},
+      {cmd: "nmap -sS -O kweka.dev", output: "Starting Nmap 7.80 ( https://nmap.org ) at 2023-08-07 12:00 UTC\nNmap scan report for kweka.dev (192.168.1.2)\nHost is up (0.00034s latency).\nNot shown: 995 closed ports\nPORT     STATE SERVICE\n22/tcp   open  ssh\n80/tcp   open  http\n443/tcp  open  https\n3306/tcp open  mysql\n8080/tcp open  http-proxy\nMAC Address: 08:00:27:4E:66:A1 (Oracle VirtualBox virtual NIC)\nDevice type: general purpose\nRunning: Linux 3.X|4.X\nOS CPE: cpe:/o:linux:linux_kernel:3 cpe:/o:linux:linux_kernel:4\nOS details: Linux 3.2 - 4.9\nNetwork Distance: 1 hop\n\nOS detection performed. Please report any incorrect results at https://nmap.org/submit/ .\nNmap done: 1 IP address (1 host up) scanned in 2.34 seconds", delay: 400},
+      {cmd: "ssh root@kweka.dev", output: "root@kweka.dev's password: ********\nWelcome to Ubuntu 22.04.2 LTS (GNU/Linux 5.15.0-76-generic x86_64)\n\n * Documentation:  https://help.ubuntu.com\n * Management:     https://landscape.canonical.com\n * Support:        https://ubuntu.com/advantage\n\n  System information as of Mon Aug  7 12:01:03 UTC 2023\n\n  System load:  0.08               Processes:             231\n  Usage of /:   23.4% of 19.56GB   Users logged in:       1\n  Memory usage: 38%                IPv4 address for eth0: 192.168.1.2\n  Swap usage:   0%\n\n * Strictly confined Kubernetes makes edge and IoT secure. Learn how MicroK8s\n   just raised the bar for easy, resilient and secure K8s cluster deployment.\n\n   https://ubuntu.com/engage/secure-kubernetes-at-the-edge\n\n0 updates can be applied immediately.\n\nLast login: Mon Aug  7 11:58:12 2023 from 192.168.1.108", delay: 500},
+      {cmd: "cd /birthday/celebrations", output: "", delay: 50},
+      {cmd: "ls -la", output: "total 16\ndrwxr-xr-x  2 root root 4096 Aug  7 11:30 .\ndrwxr-xr-x 12 root root 4096 Aug  7 11:30 ..\n-rw-r--r--  1 root root  120 Aug  7 11:30 message.txt\n-rwxr-xr-x  1 root root 2048 Aug  7 11:30 surprise.sh", delay: 200},
+      {cmd: "cat message.txt", output: "=== HAPPY BIRTHDAY MOSES KWEKA ===\n\nWishing you:\n- Infinite loops of happiness\n- Zero-day exploits of success\n- Root access to all your dreams\n- No segmentation faults in life\n\nEnjoy your special day! 🎉", delay: 300},
+      {cmd: "./surprise.sh", output: "Executing birthday surprise...\n[+] Initializing celebration protocol\n[+] Connecting to happiness servers\n[+] Bypassing age restrictions\n[+] Overriding normal birthday parameters\n[+] Injecting extra fun modules\n[████████████████████] 100%\n\nSURPRISE ACTIVATED!", delay: 600},
+      {cmd: "exit", output: "logout\nConnection to kweka.dev closed.", delay: 200}
+    ];
+
+    const out = document.getElementById("output");
+    const cursor = document.getElementById("cursor");
+    let isTyping = false;
+
+    // Matrix rain effect
+    const matrixCanvas = document.getElementById("matrix-rain");
+    const ctx = matrixCanvas.getContext('2d');
+    matrixCanvas.width = window.innerWidth;
+    matrixCanvas.height = window.innerHeight;
+    
+    let cols = Math.floor(matrixCanvas.width / 20) + 1;
+    let ypos = Array(cols).fill(0);
+    
+    function matrix() {
+      ctx.fillStyle = '#0001';
+      ctx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+      
+      ctx.fillStyle = '#0f0';
+      ctx.font = '15pt monospace';
+      
+      ypos.forEach((y, ind) => {
+        const text = String.fromCharCode(Math.random() * 128);
+        const x = ind * 20;
+        ctx.fillText(text, x, y);
+        
+        if (y > 100 + Math.random() * 10000) ypos[ind] = 0;
+        else ypos[ind] = y + 20;
+      });
+    }
+    
+    setInterval(matrix, 50);
+    
+    // Network activity indicator
+    function updateNetworkActivity() {
+      const speeds = ["1.2 Mbps", "4.5 Mbps", "768 Kbps", "2.1 Mbps", "5.7 Mbps"];
+      const protocols = ["TCP", "UDP", "ICMP", "HTTP", "HTTPS", "SSH"];
+      const randomSpeed = speeds[Math.floor(Math.random() * speeds.length)];
+      const randomProtocol = protocols[Math.floor(Math.random() * protocols.length)];
+      document.querySelector("#network-activity span:last-child").textContent = 
+        `${randomProtocol} @ ${randomSpeed}`;
+    }
+    
+    setInterval(updateNetworkActivity, 3000);
+    
+    // Status bar updates
+    function updateStatusBar() {
+      const mem = Math.floor(60 + Math.random() * 30);
+      const cpu = Math.floor(30 + Math.random() * 50);
+      const temp = Math.floor(40 + Math.random() * 30);
+      
+      document.querySelector("#status-bar span:nth-child(3)").textContent = `MEM: ${mem}%`;
+      document.querySelector("#status-bar span:nth-child(4)").textContent = `CPU: ${cpu}%`;
+      document.querySelector("#status-bar span:nth-child(5)").textContent = `TEMP: ${temp}°C`;
+    }
+    
+    setInterval(updateStatusBar, 5000);
+    
+    // Simulate terminal typing
+    function typeWriter() {
+      if (isTyping) return;
+      
+      let i = 0;
+      function typeCommand() {
+        if (i >= commands.length) {
+          cursor.style.display = "none";
+          createPopup("HACK COMPLETE", "Birthday celebration successfully hacked!\nAll systems compromised.", 5000);
+          return;
+        }
+        
+        isTyping = true;
+        const command = commands[i];
+        
+        // Display prompt
+        out.innerHTML += `<span class="prompt">[<span class="prompt-user">root</span>@<span class="prompt-host">hackbox</span> <span class="prompt-path">~/operation_birthday</span>] # </span><span class="command">${command.cmd}</span><br>`;
+        out.scrollTop = out.scrollHeight;
+        
+        // Simulate command execution delay
+        setTimeout(() => {
+          // Display output
+          if (command.output) {
+            out.innerHTML += `<span class="output">${command.output.replace(/\n/g, '<br>')}</span><br>`;
+            out.scrollTop = out.scrollHeight;
+          }
+          
+          // Move to next command
+          i++;
+          isTyping = false;
+          setTimeout(typeCommand, 500);
+        }, command.delay);
+      }
+      
+      typeCommand();
+    }
+    
+    // Create popup windows
+    function createPopup(title, content, duration) {
+      const popup = document.createElement('div');
+      popup.className = 'popup';
+      
+      // Random position but not off screen
+      const left = Math.max(0, Math.min(window.innerWidth - 250, Math.random() * window.innerWidth));
+      const top = Math.max(0, Math.min(window.innerHeight - 200, Math.random() * window.innerHeight));
+      
+      popup.style.left = `${left}px`;
+      popup.style.top = `${top}px`;
+      
+      popup.innerHTML = `
+        <div class="popup-header">
+          <span>${title}</span>
+          <span class="popup-close">×</span>
+        </div>
+        <div class="popup-content">${content.replace(/\n/g, '<br>')}</div>
+      `;
+      
+      document.body.appendChild(popup);
+      
+      // Close button functionality
+      popup.querySelector('.popup-close').addEventListener('click', () => {
+        popup.remove();
+      });
+      
+      // Auto-close after duration
+      if (duration) {
+        setTimeout(() => {
+          popup.remove();
+        }, duration);
+      }
+      
+      // Make popup draggable
+      let isDragging = false;
+      let offsetX, offsetY;
+      
+      popup.querySelector('.popup-header').addEventListener('mousedown', (e) => {
+        isDragging = true;
+        offsetX = e.clientX - popup.getBoundingClientRect().left;
+        offsetY = e.clientY - popup.getBoundingClientRect().top;
+      });
+      
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        
+        popup.style.left = `${e.clientX - offsetX}px`;
+        popup.style.top = `${e.clientY - offsetY}px`;
+      });
+      
+      document.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+      
+      return popup;
+    }
+    
+    // Start the terminal simulation
+    setTimeout(typeWriter, 1000);
+    
+    // Add some random popups
+    setTimeout(() => {
+      createPopup("SECURITY ALERT", "Intrusion detection system triggered!\nEvading countermeasures...", 4000);
+    }, 3000);
+    
+    setTimeout(() => {
+      createPopup("DATA STREAM", "Decrypting birthday wishes...\nProgress: <div class='progress-container'><div class='progress-bar' style='width: 75%'></div></div>", 5000);
+    }, 6000);
+    
+    setTimeout(() => {
+      createPopup("SYSTEM OVERRIDE", "Bypassing security protocols...\nRoot access obtained!", 3000);
+    }, 9000);
+    
+    // Easter egg - show birthday message when clicking on terminal header
+    document.getElementById('terminal-header').addEventListener('click', () => {
+      createPopup("BIRTHDAY MESSAGE", "🎉 HAPPY BIRTHDAY MOSES KWEKA! 🎉\n\nMay your code always compile,\nyour bugs be minimal,\nand your success infinite!\n\nEnjoy your special day!", 0);
+    });
+  </script>
+</body>
+</html>
